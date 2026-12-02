@@ -9,3 +9,6 @@ dependencies = [
     "ruff>=0.17.6",
     "uvicorn[standard]>=0.55.0",
 ]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
