@@ -1,0 +1,37 @@
+
+name: CI - API Seguros
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  quality-tests-docker:
+    name: Analisis, pruebas y Docker
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Instalar uv
+        run: python -m pip install uv==0.13.9
+
+      - name: Configurar Python
+        run: uv python install 3.14
+
+      - name: Instalar dependencias bloqueadas
+        run: uv sync --locked
+
+      - name: Analisis estatico con Ruff
+        run: uv run ruff check app tests
+
+      - name: Ejecutar pruebas
+        run: uv run pytest -v
+
+      - name: Construir imagen Docker
+        run: docker build -t api-seguros:${{ github.sha }} .
