@@ -97,3 +97,7 @@ def test_log_no_contiene_texto_del_usuario(caplog):
     assert texto_privado not in caplog.text
     assert "request_id=" in caplog.text
     assert "version=desarrollo-local" in caplog.text
+
+
+#def test_fallo_deliberado_ci():
+#    assert False, 'Fallo deliberado para comprobar el pipeline CI' 
