@@ -99,5 +99,5 @@ def test_log_no_contiene_texto_del_usuario(caplog):
     assert "version=desarrollo-local" in caplog.text
 
 
-def test_fallo_deliberado_ci():
-    assert False, 'Fallo deliberado para comprobar el pipeline CI' 
+#def test_fallo_deliberado_ci():
+#    assert False, 'Fallo deliberado para comprobar el pipeline CI' 
