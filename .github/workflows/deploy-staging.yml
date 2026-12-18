@@ -1,0 +1,93 @@
+
+name: Deploy to ECS Staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_digest:
+        description: "Digest SHA256 de la imagen publicada en ECR"
+        required: true
+        type: string
+        default: "sha256:8358c44902bcef8512248ba6aec6cb894c864d546db607cb5fd93a5b231507f0"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy validated image to staging
+    runs-on: ubuntu-latest
+    environment: staging
+
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      AWS_REGION: eu-north-1
+      ECS_CLUSTER: api-seguros-staging
+      ECS_SERVICE: api-seguros-staging-service
+      ECR_REPOSITORY: 511159511808.dkr.ecr.eu-north-1.amazonaws.com/api-seguros
+      IMAGE_DIGEST: ${{ inputs.image_digest }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate image digest
+        shell: bash
+        run: |
+          if [[ ! "$IMAGE_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo "Invalid SHA256 digest"
+            exit 1
+          fi
+
+      - name: Configure AWS credentials with OIDC
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_STAGING_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Verify image exists in ECR
+        run: |
+          aws ecr describe-images \
+            --repository-name api-seguros \
+            --image-ids imageDigest="$IMAGE_DIGEST" \
+            --region "$AWS_REGION"
+
+      - name: Register new ECS task definition
+        shell: bash
+        run: |
+          IMAGE="${ECR_REPOSITORY}@${IMAGE_DIGEST}"
+          jq --arg image "$IMAGE" \
+            '.containerDefinitions[0].image = $image' \
+            task-definition.json > task-definition-deploy.json
+
+          TASK_DEFINITION_ARN=$(aws ecs register-task-definition \
+            --cli-input-json file://task-definition-deploy.json \
+            --query 'taskDefinition.taskDefinitionArn' \
+            --output text)
+
+          echo "TASK_DEFINITION_ARN=$TASK_DEFINITION_ARN" >> "$GITHUB_ENV"
+          echo "Registered: $TASK_DEFINITION_ARN"
+
+      - name: Update ECS staging service
+        run: |
+          aws ecs update-service \
+            --cluster "$ECS_CLUSTER" \
+            --service "$ECS_SERVICE" \
+            --task-definition "$TASK_DEFINITION_ARN"
+
+      - name: Wait for deployment to complete
+        run: |
+          aws ecs wait services-stable \
+            --cluster "$ECS_CLUSTER" \
+            --services "$ECS_SERVICE"
+
+      - name: Verify deployment
+        run: |
+          aws ecs describe-services \
+            --cluster "$ECS_CLUSTER" \
+            --services "$ECS_SERVICE" \
+            --query 'services[0].{status:status,taskDefinition:taskDefinition,runningCount:runningCount,desiredCount:desiredCount}' \
+            --output table

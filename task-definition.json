@@ -1,0 +1,38 @@
+
+{
+  "family": "api-seguros-staging",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::511159511808:role/ecsTaskExecutionRole",
+  "containerDefinitions": [
+    {
+      "name": "api-seguros",
+      "image": "511159511808.dkr.ecr.eu-north-1.amazonaws.com/api-seguros@sha256:8358c44902bcef8512248ba6aec6cb894c864d546db607cb5fd93a5b231507f0",
+      "essential": true,
+      "environment": [
+        {
+          "name": "APP_VERSION",
+          "value": "staging"
+         }
+        ],
+      "portMappings": [
+        {
+          "containerPort": 8000,
+          "protocol": "tcp"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/api-seguros-staging",
+          "awslogs-region": "eu-north-1",
+          "awslogs-stream-prefix": "api"
+        }
+      }
+    }
+  ]
+}
