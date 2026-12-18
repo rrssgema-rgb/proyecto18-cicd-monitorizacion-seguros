@@ -58,6 +58,7 @@ async def health():
     return {
         "estado": "ok",
         "version": APP_VERSION,
+        "release": "v2",
         "modo": "demo",
     }
 
