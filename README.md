@@ -205,29 +205,24 @@ La imagen se identifica por su digest inmutable y no se reconstruye durante el d
 
 ## 10. MonitorizaciÃ³n con Amazon CloudWatch
 
-Se configurÃ³ el grupo de registros:
+Durante las pruebas de despliegue en staging se configuró el grupo de registros:
 
 `/ecs/api-seguros-staging`
 
-La aplicaciÃ³n registra:
+La aplicación generaba registros con la siguiente información:
 
-- Identificador de peticiÃ³n (`request_id`).
-- VersiÃ³n desplegada.
-- MÃ©todo HTTP.
+- Identificador de petición (`request_id`).
+- Versión desplegada.
+- Método HTTP.
 - Ruta solicitada.
 - Estado HTTP.
-- DuraciÃ³n de la peticiÃ³n en milisegundos.
+- Duración de la petición en milisegundos.
 
 No se registra el texto de las incidencias enviado por los usuarios.
 
-### Dashboard de monitorizaciÃ³n
+También se preparó el dashboard `Dashboard-API-Seguros`, con indicadores de errores HTTP 4xx y 5xx y latencia media de las peticiones.
 
-Se creÃ³ el panel `Dashboard-API-Seguros`, con dos indicadores:
-
-1. Errores HTTP 4xx y 5xx.
-2. Latencia media de las peticiones en milisegundos.
-
-Estos indicadores permiten consultar el comportamiento del servicio y detectar posibles incidencias.
+Una vez finalizadas las pruebas y eliminado el entorno temporal de staging, el grupo de registros dejó de estar disponible. Por tanto, el dashboard no se mantiene operativo como monitorización de un servicio en ejecución.
 
 ## 11. Despliegue de una segunda versiÃ³n y rollback
 
@@ -296,11 +291,19 @@ La carpeta `evidencias/` contiene capturas y documentos que acreditan:
 
 ## 14. Limpieza de recursos AWS
 
-Al finalizar las pruebas se deberÃ¡n eliminar los recursos temporales de staging que generen costes, incluyendo el servicio y los recursos ECS asociados, la configuraciÃ³n de red especÃ­fica y los recursos de monitorizaciÃ³n que ya no sean necesarios.
+Al finalizar las pruebas se realizó la limpieza de los recursos temporales de staging para evitar costes innecesarios.
 
-El repositorio ECR compartido con el Proyecto 17 deberÃ¡ conservarse.
+Se eliminaron:
 
-Las instrucciones de limpieza deben comprobarse antes de ejecutar cualquier eliminaciÃ³n para evitar afectar a recursos de otros proyectos.
+- Servicio ECS `api-seguros-staging-service`.
+- Clúster ECS `api-seguros-staging`.
+- Grupo de seguridad específico de staging.
+- Grupo de registros de CloudWatch `/ecs/api-seguros-staging`.
+- Revisiones de la definición de tareas `api-seguros-staging`.
+
+Se conservó el repositorio privado de Amazon ECR `api-seguros`, compartido con el Proyecto 17, para no afectar a los recursos de ese proyecto.
+
+La limpieza se realizó después de completar las pruebas de despliegue y recuperación.
 
 ---
 
